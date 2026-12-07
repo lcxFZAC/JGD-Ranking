@@ -1,8 +1,6 @@
 name: Update Spotlight dashboard
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       refresh_data:
@@ -17,12 +15,6 @@ on:
         description: '重新核对公开目录（首次或补全名单时使用，耗时较长）'
         type: boolean
         default: false
-  schedule:
-    # Every hour, followed by the :05 retry.
-    - cron: '0 * * * *'
-    - cron: '5 * * * *'
-    # Recovery checks skip any Beijing window already refreshed.
-    - cron: '17,47 * * * *'
 
 permissions:
   contents: write
@@ -35,6 +27,8 @@ concurrency:
 
 jobs:
   update:
+    # Spotlight is retired. External dispatches must not collect or issue alerts.
+    if: ${{ false }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
