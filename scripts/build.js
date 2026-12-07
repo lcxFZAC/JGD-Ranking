@@ -2,6 +2,26 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
+// Serve only a retirement notice on Pages. Preserve the normal local build.
+if (process.env.CF_PAGES === '1') {
+  const dist = path.join(root, 'dist');
+  fs.rmSync(dist, {recursive: true, force: true});
+  fs.mkdirSync(dist, {recursive: true});
+  const notice = '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>聚光灯看板已关闭</title><body><main><h1>聚光灯看板已关闭</h1><p>本看板不再更新。</p></main></body></html>\n';
+  for (const file of ['index.html', '404.html']) fs.writeFileSync(path.join(dist, file), notice);
+  fs.writeFileSync(path.join(dist, '_headers'), '/*\n  Cache-Control: no-store\n');
+  // Replace the old offline shell so returning users do not keep seeing the dashboard.
+  fs.writeFileSync(path.join(dist, 'service-worker.js'), `
+self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
+self.addEventListener('activate', event => event.waitUntil((async () => {
+  for (const key of await caches.keys()) if (key.startsWith('spotlight-shell-')) await caches.delete(key);
+  await self.registration.unregister();
+})()));
+`);
+  console.log('Built retired Spotlight notice.');
+  process.exit(0);
+}
+
 const read = name => JSON.parse(fs.readFileSync(path.join(root, 'data', name), 'utf8'));
 const latest = read('latest.json'), history = read('history.json');
 if (!latest.games?.length || latest.eventId !== 28 || history.eventId !== 28) throw new Error('Invalid event snapshot');
